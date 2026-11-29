@@ -8,31 +8,65 @@ usage() {
     cat <<EOS
 usage: $(basename "$0") [OPTIONS] part_num
 
-  -D       Sets environment variable DEBUG=true and in some languages passes an
-             additional flag like \`--debug\`
-  -L       List languages available for a year (current by default) year
-             and exit
-  -Y       List years and exits
-  -a dir   Advent of Code root directory. Default is \$aoc
-  -c cookie Session cookie of the form "session-...". Overrides \$AOC_COOKIE
-  -d day   Default is current day of the month or, if negative, offset from
-           current day (-1 == yesterday)
-  -f       When initializing, overwrite existing file
-  -h       Print this help and exit
-  -i       Initialize the current/specified day (language specific)
-  -I       Initialize the current/specified day (language specific)
-             and open it using \$EDITOR
-  -k       Keep day's HTML file /tmp/dayDD.html instead of deleting it
-  -l lang  Which language to use. Required only if there is more than one
-             languange for a year and \$AOC_LANG is not defined
-  -m       Run \`makeup\` first
-  -n       Print the run command but does not run it. Other commands are run
-  -o       Open the day's puzzle page in a browser and exit (run after init)
-  -r       Reuse (don't re-fetch) HTML file /tmp/dayDD.html
-  -T       Use \`time\` to output the solution execution time after it has run
-  -t       Testing
-  -y year  Default is current year or, if negative, offset from current year
-           (-1 == last year)
+OPTIONS
+  -D, --debug           Sets environment variable DEBUG=true and in some
+                          languages passes an additional flag like \`--debug\`
+
+  -L, --list-languages  List languages available for a year (current by
+                          default) and exit
+
+  -Y, --list-years      List years and exit
+
+  -a, --aoc-dir dir     Advent of Code root directory. Default is \$aoc
+
+  -b, --build COMMAND   Run COMMAND before running the test or solution.
+                          See also the \`--makeup`\ option. COMMAND is run
+                          from the language directory
+
+  -c, --cookie cookie   Session cookie of the form "session-...". Default is
+                          \$AOC_COOKIE if defined
+
+  -d, --day day         Default is current day of the month or, if
+                          negative, offset from current day (-1 ==
+                          yesterday)
+
+  -f, --force           When initializing, overwrite existing file
+
+  -h, --help            Print this help and exit
+
+  -i, --init            Initialize the current/specified day (language
+                          specific)
+
+  -I, --init-and-edit   Initialize the current/specified day (language
+                          specific) and open it using \$EDITOR
+
+  -k, --keep            Keep day's HTML file /tmp/dayDD.html instead of
+                          deleting it
+
+  -l, --lang lang       Which language to use. Required only if there is
+                          more than one language for a year and \$AOC_LANG
+                          is not defined
+
+  -m, --makeup          Run \`makeup\` first (a language-independent script
+                          I have which runs a language-appropriate build
+                          command). \`makeup\` is run from the language
+                          directory
+
+  -n, --dry-run         Print the run command but do not run it. Other
+                          commands are run
+
+  -o, --open            Open the day's puzzle page in a browser and exit
+                          (run after init)
+
+  -r, --reuse           Reuse (don't re-fetch) HTML file /tmp/dayDD.html
+
+  -T, --time            Use \`time\` to output the solution execution time
+                          after it has run
+
+  -t, --test            Run a test
+
+  -y, --year year       Default is current year or, if negative, offset
+                          from current year (-1 == last year)
 
 A few options don't require \`part_num\`: \`-Y\` (list years), \`-L\` (list
 languages), and \`-i\` (init).
@@ -87,6 +121,7 @@ this_year=$(date "+%Y")
 year=$this_year
 today=$(date "+%d" | sed -e 's/^0//')
 day=$today
+build_command=""
 makeup=0
 init=0
 edit=0
@@ -103,47 +138,52 @@ open_puzzle=no
 cookie="$AOC_COOKIE"
 time=""
 
-while getopts "DLYa:c:d:fhiIkl:mnorTty:" opt ; do
-    case $opt in
-        D)
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -D|--debug)
             export DEBUG=true
             debug=1
             ;;
-        L) list_langs_flag=yes ;;
-        Y) list_years_flag=yes ;;
-        a) dir="$OPTARG" ;;
-        c) cookie="$OPTARG" ;;
-        d)
-            day="$OPTARG"
+        -L|--list-languages) list_langs_flag=yes ;;
+        -Y|--list-years) list_years_flag=yes ;;
+        -a|--aoc-dir) shift; dir="$1" ;;
+        -b|--build) shift; build_command="$1" ;;
+        -c|--cookie) shift; cookie="$1" ;;
+        -d|--day)
+            shift
+            day="$1"
             if [ $day -le 0 ] ; then
                 day=$(( today + day ))
             fi
             ;;
-        f) force=yes ;;
-        h) usage 0 ;;
-        i) init=1 ;;
-        I)
+        -f|--force) force=yes ;;
+        -h|--help) usage 0 ;;
+        -i|--init) init=1 ;;
+        -I|--init-and-edit)
             init=1
             edit=1
             ;;
-        k) keep_tmpfile=yes ;;
-        l) lang="$OPTARG" ;;
-        m) makeup=1 ;;
-        n) run_or_echo="echo" ;;
-        o) open_puzzle=yes ;;
-        r) reuse_tmpfile=yes ;;
-        t) testing=1 ;;
-        T) time="time" ;;
-        y)
-            year="$OPTARG"
+        -k|--keep) keep_tmpfile=yes ;;
+        -l|--lang) shift; lang="$1" ;;
+        -m|--makeup) makeup=1 ;;
+        -n|--dry-run) run_or_echo="echo" ;;
+        -o|--open) open_puzzle=yes ;;
+        -r|--reuse) reuse_tmpfile=yes ;;
+        -t|--test) testing=1 ;;
+        -T|--time) time="time" ;;
+        -y|--year)
+            shift
+            year="$1"
             if [ $year -le 0 ] ; then
                 year=$(( this_year + year ))
             fi
             ;;
-        *) usage 1 ;;
+        --) shift; break ;;
+        -*) echo "Unknown flag '$1'" 1>&2; usage 1 ;;
+        *) break ;;
     esac
+    shift
 done
-shift $((OPTIND-1))
 part_num=$1
 if [ -z "$part_num" ] && [ $list_years_flag = "no" ] && [ $list_langs_flag = "no" ] && [ $init = 0 ]; then
     usage 1
@@ -282,6 +322,9 @@ fi
 
 if [ $makeup == 1 ] ; then
     makeup || exit 1
+fi
+if [ -n "$build_command" ] ; then
+    $build_command || exit 1
 fi
 
 # We are currently in the directory ./$lang. Call the corresponding runner
