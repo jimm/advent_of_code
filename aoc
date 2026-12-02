@@ -36,7 +36,7 @@ OPTIONS
                           specific)
 
   -I, --init-and-edit   Initialize the current/specified day (language
-                          specific) and open it using \$EDITOR
+                          specific) and open it using \$AOC_EDITOR or \$EDITOR
 
   -k, --keep            Keep day's HTML file /tmp/dayDD.html instead of
                           deleting it
@@ -305,7 +305,7 @@ if [ $init == 1 ] ; then
     if [ -n "$f" ] ; then
         echo "$(pwd)/$f"
         if [ $edit == 1 ] ; then
-            exec $EDITOR "$f"
+            exec ${AOC_EDITOR:-$EDITOR} "$f"
         fi
         exit 0
     else
