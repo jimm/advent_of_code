@@ -28,6 +28,9 @@ OPTIONS
                           negative, offset from current day (-1 ==
                           yesterday)
 
+  -e, --edit            Open the day's solution file in \$AOC_EDITOR
+                          or \$EDITOR
+
   -f, --force           When initializing, overwrite existing file
 
   -h, --help            Print this help and exit
@@ -67,7 +70,7 @@ OPTIONS
                           from current year (-1 == last year)
 
 A few options don't require \`part_num\`: \`-Y\` (list years), \`-L\` (list
-languages), and \`-i\` (init).
+languages), \`-i\` (init), and \`-e\` (edit).
 EOS
     exit "$1"
 }
@@ -114,6 +117,25 @@ exit_if_exists() {
     fi
 }
 
+# Relative path to the day's solution file from the language directory.
+day_file_path() {
+    local lang="$1" year="$2" day="$3"
+    local two_digit_day
+    two_digit_day="$(printf '%02d' "$day")"
+    case $lang in
+        crystal) echo "src/y${year}/day${two_digit_day}.cr" ;;
+        elixir)  echo "lib/y${year}/day${two_digit_day}.ex" ;;
+        janet)   echo "y${year}/day${two_digit_day}.janet" ;;
+        lisp)    echo "y${year}/day${two_digit_day}.lisp" ;;
+        python)  echo "y${year}/day${two_digit_day}.py" ;;
+        ruby)    echo "y${year}/day${two_digit_day}.rb" ;;
+        *)
+            echo "error: unknown language '$lang'" >&2
+            return 1
+            ;;
+    esac
+}
+
 dir="${aoc:?}"
 this_year=$(date "+%Y")
 year=$this_year
@@ -154,6 +176,7 @@ while [[ $# -gt 0 ]]; do
                 day=$(( today + day ))
             fi
             ;;
+        -e|--edit) edit=1 ;;
         -f|--force) force=1 ;;
         -h|--help) usage 0 ;;
         -i|--init) init=1 ;;
@@ -183,7 +206,7 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 part_num=$1
-if [ -z "$part_num" ] && [ $list_years_flag = 0 ] && [ $list_langs_flag = 0 ] && [ $init = 0 ]; then
+if [ -z "$part_num" ] && [ $list_years_flag = 0 ] && [ $list_langs_flag = 0 ] && [ $init = 0 ] && [ $edit = 0 ]; then
     usage 1
 fi
 
@@ -205,6 +228,15 @@ fi
 
 cd "$lang" > /dev/null 2>&1 || ( echo "error: language required" ; exit 1 )
 
+if [ $edit = 1 ] && [ $init = 0 ] ; then
+    f="$(day_file_path "$lang" "$year" "$day")" || exit 1
+    if [ ! -e "$f" ] ; then
+        echo "error: file does not exist: $(pwd)/$f" >&2
+        exit 1
+    fi
+    exec ${AOC_EDITOR:-$EDITOR} "$f"
+fi
+
 if [ $init == 1 ] ; then
     tmpfile="/tmp/day${day}.html"
     # HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -214,7 +246,7 @@ if [ $init == 1 ] ; then
     fi
 
     two_digit_day="$(printf '%02d' "$day")"
-    f=""
+    f="$(day_file_path "$lang" "$year" "$day")" || exit 1
 
     if [ $reuse_tmpfile = 0 ] ; then
         # Download the puzzle page
@@ -248,16 +280,13 @@ if [ $init == 1 ] ; then
     case $lang in
         crystal)
             mkdir -p "src/y${year}"
-            f="src/y${year}/day${two_digit_day}.ex"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# ================ $puzzle_name ================" \
                -DYEARNAME="Year${year}" -DDAYNAME="Day${two_digit_day}" \
                src/template.cr > "$f"
             ;;
         elixir)
-            dir="lib/y${year}"
-            mkdir -p "$dir"
-            f="${dir}/day${two_digit_day}.ex"
+            mkdir -p "lib/y${year}"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# ================ $puzzle_name ================" \
                -DYEARNAME="Y${year}" -DDAYNAME="Day${two_digit_day}" \
@@ -265,7 +294,6 @@ if [ $init == 1 ] ; then
             ;;
         janet)
             mkdir -p "y${year}"
-            f="y${year}/day${two_digit_day}.janet"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# $puzzle_name" \
                -DYEAR="$year" -DDAY="$day" \
@@ -273,7 +301,6 @@ if [ $init == 1 ] ; then
             ;;
         lisp)
             mkdir -p "y${year}"
-            f="y${year}/day${two_digit_day}.lisp"
             exit_if_exists "$f"
             m4 -DPUZZLENAME=";;; ================ $puzzle_name ================" \
                -DYEAR="$year" -DDAY="$day" \
@@ -281,7 +308,6 @@ if [ $init == 1 ] ; then
             ;;
         python)
             mkdir -p "y${year}"
-            f="y${year}/day${two_digit_day}.py"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# ================ $puzzle_name ================" \
                -DYEARNAME="$year" -DDAYNAME="$day" \
@@ -289,7 +315,6 @@ if [ $init == 1 ] ; then
             ;;
         ruby)
             mkdir -p "y${year}"
-            f="y${year}/day${two_digit_day}.rb"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# $puzzle_name" \
                -DYEAR="$year" -DDAY="$day" -DDAYNAME="Day${two_digit_day}" \
@@ -302,16 +327,11 @@ if [ $init == 1 ] ; then
             exit 1
             ;;
     esac
-    if [ -n "$f" ] ; then
-        echo "$(pwd)/$f"
-        if [ $edit == 1 ] ; then
-            exec ${AOC_EDITOR:-$EDITOR} "$f"
-        fi
-        exit 0
-    else
-        echo language "'${lang}'" not found
-        exit 1
+    echo "$(pwd)/$f"
+    if [ $edit == 1 ] ; then
+        exec ${AOC_EDITOR:-$EDITOR} "$f"
     fi
+    exit 0
 fi
 
 if [ $open_puzzle = 1 ] ; then
