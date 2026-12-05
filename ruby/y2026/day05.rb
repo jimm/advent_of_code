@@ -15,7 +15,7 @@ class Day05 < Day
   def do_part2(lines)
     buttons = parse_buttons(lines[0])
     nums = Set.new
-    press_buttons_until_max(nums, 0, buttons)
+    press_buttons_until_max(nums, buttons)
     nums.sum
   end
 
@@ -29,13 +29,17 @@ class Day05 < Day
     end
   end
 
-  def press_buttons_until_max(nums, n, buttons)
-    buttons.each do |b|
-      x = b.call(n)
-      return if x >= 10_000 || nums.include?(x)
-
-      nums.add(x)
-      press_buttons_until_max(nums, x, buttons)
+  def press_buttons_until_max(nums, buttons)
+    stack = [0]
+    until stack.empty?
+      n = stack.pop
+      buttons.each do |b|
+        x = b.call(n)
+        if x < 10_000 && !nums.include?(x)
+          nums.add(x)
+          stack << x
+        end
+      end
     end
   end
 
