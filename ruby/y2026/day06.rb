@@ -6,6 +6,11 @@ require_relative '../day'
 require_relative '../map'
 
 class Day06 < Day
+  FIXED_COORDS = [[47, 30], [29, 59], [56, 35]]
+  LIGHT_TO_FIND = 2026
+  TEST_FIXED_COORDS = [[11, 20], [10, 22], [12, 20]]
+  TEST_LIGHT_TO_FIND = 7
+
   def do_part1(lines)
     @conns = parse_connections(lines)
     grid = build_grid
@@ -13,7 +18,63 @@ class Day06 < Day
   end
 
   def do_part2(lines)
-    # TODO
+    @conns = parse_connections(lines)
+    grid = build_grid
+
+    fixed_coords = @testing ? TEST_FIXED_COORDS : FIXED_COORDS
+    light_to_find = @testing ? TEST_LIGHT_TO_FIND : LIGHT_TO_FIND
+
+    # Get the coords of values 1, 2, 3, and the one we want to find
+    four_coords = 1.upto(3).map { |n| grid.find(n) }
+    four_coords << grid.find(light_to_find)
+
+    transforms = %i[rot rot rot flip rot rot rot]
+    until three_coords_in_correct_place?(four_coords, fixed_coords)
+      raise 'error: orientation not found after all transforms made' if transforms.empty?
+
+      action = transforms.first
+      four_coords = if action == :rot
+                      rotate_coords(grid, four_coords)
+                    else
+                      flip_coords(grid, four_coords)
+                    end
+      transforms = transforms[1..]
+    end
+
+    # We now have the three coords of 1, 2, 3 in the correct relative
+    # positions. The node to find has also been rotated/flipped along with
+    # them. Find the delta between set and existing of any one of 1,2,3 and
+    # that's how we have to move the loc of the node to find.
+    drow = fixed_coords[0][0] - four_coords[0][0]
+    dcol = fixed_coords[0][1] - four_coords[0][1]
+    loc = four_coords.last
+    "#{loc[0] + drow}#{@testing ? ';' : ','}#{loc[1] + dcol}"
+  end
+
+  # Returns true if the first three of the four coords are in the correct
+  # place relative to each other.
+  def three_coords_in_correct_place?(four_coords, fixed_coords)
+    # Find the delta between each loc and its set loc. If they're all the
+    # same, we have the correct orientation.
+    delta_coords = Set.new(
+      four_coords[...3].zip(fixed_coords).map do |loc, set_loc|
+        [set_loc[0] - loc[0], set_loc[1] - loc[1]]
+      end
+    )
+    delta_coords.size == 1
+  end
+
+  def rotate_coords(grid, coords)
+    coords.map do |row, col|
+      [col, grid.width - row - 1]
+    end
+  end
+
+  def flip_coords(grid, coords)
+    coords.map do |row, col|
+      new_row = grid.height - row
+      [new_row, col]
+    end
   end
 
   # Returns a hash whose keys are nodes and values are arrays of other nodes
