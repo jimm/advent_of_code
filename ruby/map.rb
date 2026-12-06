@@ -6,8 +6,9 @@ class Map
   attr_reader :rows, :height, :width, :wrap_type
   attr_accessor :row, :col
 
+  # Initial_value must be a string
   def self.from_size(num_rows, num_cols, initial_value = '.')
-    Map.new(Array.new(num_rows) { ('.' * num_cols).dup })
+    Map.new(Array.new(num_rows) { (initial_value * num_cols).dup })
   end
 
   # Given `lines` of text, initializes a two-dimensional map of characters.
