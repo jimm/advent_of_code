@@ -73,7 +73,7 @@ class Map
 
   def clone(freeze: nil)
     new_map = super
-    new_map.rows = rows.map(&:clone)
+    new_map.instance_variable_set(:@rows, rows.map(&:clone))
     new_map
   end
 
