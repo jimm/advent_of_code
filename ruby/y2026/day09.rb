@@ -6,48 +6,27 @@ require_relative '../day'
 require_relative '../map'
 
 class Day09 < Day
-  # Lists of up, down, left, right predicate funcs; lists are OR'd together
-  # and if any set matches then it's that character.
+  # Lists of predicate funcs; lists' results are OR'd together and if any
+  # set matches then it's that trace.
   DETERMINING_RULES = {
     'F' => [%i[up_blocked_down down_allowed_up left_blocked_right right_allowed_left],
-            [nil, :down_goes_up, nil, :right_goes_left]],
+            %i[down_goes_up right_goes_left]],
     '7' => [%i[up_blocked_down down_allowed_up left_allowed_right right_blocked_left],
-            [nil, :down_goes_up, :left_goes_right, nil]],
+            %i[down_goes_up left_goes_right]],
     'L' => [%i[up_allowed_down down_blocked_up left_blocked_right right_allowed_left],
-            [:up_goes_down, nil, nil, :right_goes_left]],
+            %i[up_goes_down right_goes_left]],
     'J' => [%i[up_allowed_down down_blocked_up left_allowed_right right_blocked_left],
-            [:up_goes_down, nil, :left_goes_right, nil]],
-    '-' => [[nil, nil, :left_goes_right, :right_goes_left],
-            [nil, nil, :left_goes_right, :right_goes_left]],
-    '|' => [[:up_goes_down, :down_goes_up, nil, nil],
-            [:down_goes_up, :up_goes_down, nil, nil]]
+            %i[up_goes_down left_goes_right]],
+    '-' => [%i[left_goes_right right_goes_left],
+            %i[up_blocked_down down_blocked_up left_goes_right right_allowed_left],
+            %i[up_blocked_down down_blocked_up left_allowed_right right_goes_left],
+            %i[up_is_horizontal down_is_horizontal]],
+    '|' => [%i[up_goes_down down_goes_up],
+            %i[up_goes_down down_allowed_up left_blocked_right right_blocked_left],
+            %i[up_allowed_down down_goes_up left_blocked_right right_blocked_left],
+            %i[left_is_vertical right_is_vertical]]
   }
 
-  # Maps traces to their connections
-  CONNS_WITHOUT_DOTS = {
-    'F' => %i[down right],
-    '7' => %i[down left],
-    'L' => %i[up right],
-    'J' => %i[up left],
-    '-' => %i[left right],
-    '|' => %i[up down],
-    '.' => [],
-    '#' => []
-  }
-  CONNS = CONNS_WITHOUT_DOTS.dup
-  CONNS['.'] = %i[up down left right] # not a trace yet; potential outputs
-
-  # Maps incoming traces (up, down, left, right of current position) to what
-  # must go there. True means there must be an incoming conn from that
-  # direction, false means there must not be one.
-  INCOMING_BECOMES = {
-    [false, true, false, true] => 'F',
-    [false, true, true, false] => '7',
-    [true, false, false, true] => 'L',
-    [true, false, true, false] => 'J',
-    [false, false, true, true] => '-',
-    [true, true, false, false] => '|'
-  }
   PRINT_TIMES = {
     '|' => 2,
     '-' => 3,
@@ -75,7 +54,6 @@ class Day09 < Day
 
     # FIXME: can't just use clear paths
     def deduce_missing_traces
-      puts 'deduce_missing_traces' if $DEBUG
       # We can't modify the board as we go because that changes the
       # deductions incorrectly. Save deduced char and locs so we can set
       # them later.
@@ -83,63 +61,82 @@ class Day09 < Day
       each do |r, c, ch|
         next unless ch == '.'
 
-        # Find traces up, down, left, and right of curr board loc
-        up_down_left_right = [at(r - 1, c), at(r + 1, c), at(r, c - 1), at(r, c + 1)]
-        puts "  at(#{r}, #{c}) = #{ch}" if $DEBUG
+        @row = r
+        @col = c
         DETERMINING_RULES.each do |trace, rule_sets|
-          if rule_sets.any? { |rule_set| rule_set_matches?(rule_set, up_down_left_right) }
+          if rule_sets.any? { |rule_set| rule_set_matches?(rule_set) }
             deduced << [r, c, trace]
             break
           end
         end
       end
       deduced.each { set(*it) }
-      puts '  after deduce_missing_traces, board =' if $DEBUG
-      puts self if $DEBUG
       deduced.length
     end
 
-    def rule_set_matches?(rule_set, up_down_left_right)
+    def rule_set_matches?(rule_set)
       4.times do |i|
-        return false unless rule_set[i].nil? || send(rule_set[i], up_down_left_right[i])
+        return false unless rule_set[i].nil? || send(rule_set[i])
       end
-      puts "  match: up_down_left_right = #{up_down_left_right}, rule_set = #{rule_set}" if $DEBUG
       true
     end
 
-    # direction must go in the given opposite direction
-    def up_goes_down(trace) = ['F', '7', '|'].include?(trace)
-    def down_goes_up(trace) = ['L', 'J', '|'].include?(trace)
-    def left_goes_right(trace) = ['F', 'L', '-'].include?(trace)
-    def right_goes_left(trace) = ['7', 'J', '-'].include?(trace)
+    def rel(dir, r = @row, c = @col)
+      case dir
+      when :up then at(r - 1, c)
+      when :down then at(r + 1, c)
+      when :left then at(r, c - 1)
+      when :right then at(r, c + 1)
+      when :nw then at(r - 1, c - 1)
+      when :ne then at(r - 1, c + 1)
+      when :sw then at(r + 1, c - 1)
+      when :se then at(r + 1, c + 1)
+      end
+    end
 
-    # direction is blocked from going in the opposite direction (up blocked
-    # means the up trace can't go down)
-    def up_blocked_down(trace) = [nil, 'L', 'J', '-', '#'].include?(trace)
-    def down_blocked_up(trace) = [nil, 'F', '7', '-', '#'].include?(trace)
-    def left_blocked_right(trace) = [nil, '7', 'J', '|', '#'].include?(trace)
-    def right_blocked_left(trace) = [nil, 'F', 'L', '|', '#'].include?(trace)
+    # direction must go in the given opposite direction
+
+    def up_goes_down(r = @row, c = @col) = ['F', '7', '|'].include?(rel(:up, r, c))
+    def down_goes_up(r = @row, c = @col) = ['L', 'J', '|'].include?(rel(:down, r, c))
+    def left_goes_right(r = @row, c = @col) = ['F', 'L', '-'].include?(rel(:left, r, c))
+    def right_goes_left(r = @row, c = @col) = ['7', 'J', '-'].include?(rel(:right, r, c))
+
+    # direction is blocked from going in the opposite direction
+    # (e.g. up_blocked_down means the up local can't go down)
+
+    def up_blocked_down(r = @row, c = @col)
+      [nil, 'L', 'J', '-', '#'].include?(rel(:up, r, c))
+    end
+
+    def down_blocked_up(r = @row, c = @col)
+      [nil, 'F', '7', '-', '#'].include?(rel(:down, r, c))
+    end
+
+    def left_blocked_right(r = @row, c = @col)
+      [nil, '7', 'J', '|', '#'].include?(rel(:left, r, c))
+    end
+
+    def right_blocked_left(r = @row, c = @col)
+      [nil, 'F', 'L', '|', '#'].include?(rel(:right, r, c))
+    end
 
     # direction can go in the opposition direction
-    def up_allowed_down(trace) = up_goes_down(trace) || trace == '.'
-    def down_allowed_up(trace) = down_goes_up(trace) || trace == '.'
-    def left_allowed_right(trace) = left_goes_right(trace) || trace == '.'
-    def right_allowed_left(trace) = right_goes_left(trace) || trace == '.'
+
+    def up_allowed_down(r = @row, c = @col) = !up_blocked_down(r, c)
+    def down_allowed_up(r = @row, c = @col) = !down_blocked_up(r, c)
+    def left_allowed_right(r = @row, c = @col) = !left_blocked_right(r, c)
+    def right_allowed_left(r = @row, c = @col) = !right_blocked_left(r, c)
+
+    def up_is_horizontal = [nil, '-', 'L', 'J', '#'].include?(rel(:up))
+    def down_is_horizontal = [nil, '-', 'F', '7', '#'].include?(rel(:down))
+    def left_is_vertical = [nil, '|', '7', 'J', '#'].include?(rel(:left))
+    def right_is_vertical = [nil, '|', 'F', 'L', '#'].include?(rel(:right))
   end
 
   def do_part1(lines)
-    puts if $DEBUG
-    puts '==== start ====' if $DEBUG
     board = Board.new(lines)
-    puts board
-
     board.repair!
-    puts '==== repaired ====' if $DEBUG
-    puts board
-
-    print_time = board.print_time
-    puts "print_time = #{print_time}" if $DEBUG
-    print_time
+    board.print_time
   end
 
   def do_part2(lines)
