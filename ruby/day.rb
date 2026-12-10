@@ -200,15 +200,11 @@ class Day
   # Returns non-empty lines from the data file for @year, @day, and
   # part_number (default @part_number). If there is no data file, returns
   # nil.
-  #
-  # Normally, empty lines are skipped but if +skip_empty_lines+ is false
-  # then they're returned as well.
-  def data_lines(part_number = @part_number, skip_empty_lines = true)
+  def data_lines(part_number = @part_number)
     lines = read_data_file(part_number)
     return nil unless lines
 
     lines = lines[0..-2] if lines[-1].nil? # no newline at end of file
-    lines.reject!(&:empty?) if skip_empty_lines
     lines
   end
 
@@ -229,7 +225,7 @@ class Day
     chunk_index = -1
     expected_line_char = nil
     first_line = true
-    data_lines(part_number, false).each do |line|
+    data_lines(part_number).each do |line|
       if first_line
         expected_line_char = line[0]
         first_line = false
