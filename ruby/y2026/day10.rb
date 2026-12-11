@@ -25,7 +25,7 @@ class Day10 < Day
 
   def min_map_moves_to_shelter(map)
     # [1, 1] is starting robot loc for all maps
-    astar_path(map, [[1, 1]], [map.find('S')]).length
+    astar_path([map], [[1, 1]], [map.find('S')]).length
   end
 
   def min_region_moves_to_shelter(region)
@@ -39,19 +39,24 @@ class Day10 < Day
     astar_path(region, start_coords, goal_coords).length
   end
 
-  def astar_path(maps, start, goal, wall = '#')
+  # More than a simple A* algorithm: maps, starts, and goals are all arrays
+  # so that paths through each of the maps can be found simultaneously. This
+  # implies that one map may reach its goal before the others, and may then
+  # move away from it or stay there. As soon as all of the maps are at their
+  # goals at the same time, we're done.
+  def astar_path(maps, starts, goals, wall = '#')
     neighbor_deltas = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 
     close_set = Set.new
     came_from = {}
-    gscore = { start => 0 }
-    fscore = { start => heuristic(start, goal) }
+    gscore = { starts => 0 }
+    fscore = { starts => heuristic(starts, goals) }
     oheap = Heap.new { |a, b| fscore[a] > fscore[b] }
-    oheap << start
+    oheap << starts
 
     while oheap.size > 0
       current = oheap.pop # a list of coords, one for each robot
-      if current == goal
+      if current == goals
         data = []
         while came_from.keys.include?(current)
           data << current
@@ -93,7 +98,7 @@ class Day10 < Day
 
         came_from[neighbors] = current
         gscore[neighbors] = tentative_g_score
-        fscore[neighbors] = tentative_g_score + heuristic(neighbors, goal)
+        fscore[neighbors] = tentative_g_score + heuristic(neighbors, goals)
         oheap << neighbors
       end
     end
