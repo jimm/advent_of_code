@@ -1,16 +1,39 @@
-# Requires the `rb_heap` gem: https://github.com/florian/rb_heap
-
-require 'rb_heap'
+require 'rb_heap' # https://github.com/florian/rb_heap
 require_relative 'point'
 
 ASTAR_NEIGHBOR_DELTAS = [Point.new(-1, 0), Point.new(1, 0), Point.new(0, -1), Point.new(0, 1)]
 
-# An A* algorithm that works on a Map and returns a path of coordinates.
-# `map` is a Map, `start` and `goal` are Points. This code assumes that the
-# Map contains walls '#' and clear cells '.' and nothing else.
+# `astar_path` implements an A* algorithm that works (by default) on a Map
+# and returns a path of Point coordinates.
 #
-# By overriding `clear_func` you can use something other than a Map or make
-# the check more sophisticated.
+# Arguments:
+#
+# - `map`: only used by `clear_func`, presumed to be a Map by the default
+#         `clear_func`.
+#
+# - `start`: a Point
+#
+# - `goal`: a Point
+#
+# Optional arguments:
+#
+# - `clear_cells`: an Array of values that can be travelled upon. By default
+#                  '.' (the most common "empty" Map value) but you might
+#                  want to also pass in characters representing other things
+#                  like robots or goal location characters.
+#
+# - `heuristic_func`: a callable lambda/Proc that takes two path values and
+#                     returns an integer.
+#
+# - `neighbor_func`: a callable lambda/Proc that takes a location and
+#                    delta_point. Returns a neighboring location (by default
+#                    a Point that is arg + delta). arg + delta.
+#
+# - `clear_func: a callable lambda/Proc predicate that must return true if
+#                it's OK for the path to go to the given location. Given
+#                `map` and a neighbor (by default a Point). By default,
+#                returns true if the value at the neighbor is one of
+#                `clear_cells`.
 def astar_path(
   map,                          # Map
   start,                        # Point(row, col)
