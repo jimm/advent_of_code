@@ -58,7 +58,7 @@ def astar_path(
         data << current
         current = came_from[current]
       end
-      return data
+      return data.reverse
     end
 
     close_set.add(current)
