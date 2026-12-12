@@ -8,6 +8,9 @@ ASTAR_NEIGHBOR_DELTAS = [Point.new(-1, 0), Point.new(1, 0), Point.new(0, -1), Po
 # An A* algorithm that works on a Map and returns a path of coordinates.
 # `map` is a Map, `start` and `goal` are Points. This code assumes that the
 # Map contains walls '#' and clear cells '.' and nothing else.
+#
+# By overriding `clear_func` you can use something other than a Map or make
+# the check more sophisticated.
 def astar_path(
   map,                          # Map
   start,                        # Point(row, col)
