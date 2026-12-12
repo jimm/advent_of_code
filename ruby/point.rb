@@ -9,6 +9,10 @@ class Point
 
   ORIGIN = Point.new(0, 0, 0).freeze
 
+  # When used with Map, it's easier to refer to rows and columns.
+  def row = @y
+  def col = @x
+
   def ==(other)
     @x == other.x && @y == other.y && @z == other.z
   end
@@ -52,6 +56,11 @@ class Point
 
   def to_a
     [@x, @y, @z]
+  end
+
+  # When used with Map, it's easier to return [y, x] (row, col).
+  def to_map_a
+    [@y, @x]
   end
 
   def hash
