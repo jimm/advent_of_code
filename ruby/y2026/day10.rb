@@ -10,6 +10,7 @@ require_relative '../day'
 require_relative '../map'
 
 class Day10 < Day
+  ROBOT_START = Point.new(1, 1) # The starting robot loc for all maps
   CLEAR_CELLS = ['.', '@', 'S']
 
   def do_part1(lines)
@@ -22,20 +23,22 @@ class Day10 < Day
 
   def do_part2(lines)
     regions = parse(lines)
-    regions.map { |region| min_region_moves_to_shelter(region) }
-           .reduce(&:*)
+    regions.map do |region|
+      min_region_moves_to_shelter(region)
+        .tap { puts "region min moves = #{it}" if $DEBUG }
+    end
+      .reduce(&:*)
   end
 
   def min_map_moves_to_shelter(map)
-    # [1, 1] is starting robot loc for all maps
-    astar_path(map, Point.new(1, 1), Point.new(*map.find('S')), clear_cells: CLEAR_CELLS).length
+    astar_path(map, ROBOT_START, Point.new(*map.find('S')), clear_cells: CLEAR_CELLS).length
   end
 
   def min_region_moves_to_shelter(region)
     # [1, 1] is starting robot loc for all maps
     start_coords = []
     goal_coords = []
-    start_point = Point.new(1, 1)
+    start_point = ROBOT_START
     region.map do |map|
       start_coords << start_point
       goal_coords << Point.new(*map.find('S'))
@@ -45,7 +48,14 @@ class Day10 < Day
       start_coords,
       goal_coords,
       heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.sum },
-      neighbor_func: ->(ps, delta) { ps.map { it + delta } },
+      neighbor_func: lambda do |ps, delta|
+        # Only move those that can move, those that can't stay put
+        region.zip(ps).map do |m, p|
+          neighbor = p + delta
+          ch = m.at(neighbor.row, neighbor.col)
+          CLEAR_CELLS.include?(ch) ? neighbor : p
+        end
+      end,
       clear_func: lambda do |region, ps|
         region.zip(ps).any? { |map, p| CLEAR_CELLS.include?(map.at(p.row, p.col)) }
       end
