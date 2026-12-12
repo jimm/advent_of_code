@@ -31,7 +31,11 @@ class Day10 < Day
   end
 
   def min_map_moves_to_shelter(map)
-    astar_path(map, ROBOT_START, Point.new(*map.find('S')), clear_cells: CLEAR_CELLS).length
+    astar_path(map, ROBOT_START, Point.new(*map.find('S')), clear_cells: CLEAR_CELLS)
+      .length
+  end
+
+  def region_heuristic(maps, as, bs)
   end
 
   def min_region_moves_to_shelter(region)
@@ -47,7 +51,7 @@ class Day10 < Day
       region,
       start_coords,
       goal_coords,
-      heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.sum },
+      heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.max },
       neighbor_func: lambda do |ps, delta|
         # Only move those that can move, those that can't stay put
         region.zip(ps).map do |m, p|
@@ -59,7 +63,8 @@ class Day10 < Day
       clear_func: lambda do |region, ps|
         region.zip(ps).any? { |map, p| CLEAR_CELLS.include?(map.at(p.row, p.col)) }
       end
-    ).length
+    )
+      .length
   end
 
   # Returns an array of regions, each of which is an array of Maps.
