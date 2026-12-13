@@ -121,7 +121,7 @@ exit_if_exists() {
 day_file_path() {
     local lang="$1" year="$2" day="$3"
     local two_digit_day
-    two_digit_day="$(printf '%02d' "$day")"
+    two_digit_day="$(printf '%02d' $day)"
     case $lang in
         crystal) echo "src/y${year}/day${two_digit_day}.cr" ;;
         elixir)  echo "lib/y${year}/day${two_digit_day}.ex" ;;
@@ -150,7 +150,7 @@ list_langs_flag=0
 lang=""
 testing=""
 debug=""
-run_or_echo=""
+run_or_echo=
 force=0
 keep_tmpfile=0
 reuse_tmpfile=0
@@ -172,7 +172,7 @@ while [[ $# -gt 0 ]]; do
         -d|--day)
             shift
             day="$1"
-            if [ "$day" -le 0 ] ; then
+            if [ $day -le 0 ] ; then
                 day=$(( today + day ))
             fi
             ;;
@@ -195,7 +195,7 @@ while [[ $# -gt 0 ]]; do
         -y|--year)
             shift
             year="$1"
-            if [ "$year" -le 0 ] ; then
+            if [ $year -le 0 ] ; then
                 year=$(( this_year + year ))
             fi
             ;;
@@ -206,7 +206,7 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 part_num=$1
-if [ -z "$part_num" ] && [ $list_years_flag = 0 ] && [ $list_langs_flag = 0 ] && [ $init = 0 ] && [ $edit = 0 ]; then
+if [ -z $part_num ] && [ $list_years_flag = 0 ] && [ $list_langs_flag = 0 ] && [ $init = 0 ] && [ $edit = 0 ]; then
     usage 1
 fi
 
@@ -218,18 +218,18 @@ if [ $list_years_flag = 1 ] ; then
 fi
 
 if [ $list_langs_flag = 1 ] ; then
-    list_langs "$year"
+    list_langs $year
     exit 0
 fi
 
 if [ -z "$lang" ] ; then
-    lang="$(find_lang_for_year "$year" "$lang")"
+    lang="$(find_lang_for_year $year)"
 fi
 
 cd "$lang" > /dev/null 2>&1 || ( echo "error: language required" ; exit 1 )
 
 if [ $edit = 1 ] && [ $init = 0 ] ; then
-    f="$(day_file_path "$lang" "$year" "$day")" || exit 1
+    f="$(day_file_path "$lang" $year $day)" || exit 1
     if [ ! -e "$f" ] ; then
         echo "error: file does not exist: $(pwd)/$f" >&2
         exit 1
@@ -245,8 +245,8 @@ if [ $init == 1 ] ; then
         trap "rm -f $tmpfile" EXIT HUP INT TERM
     fi
 
-    two_digit_day="$(printf '%02d' "$day")"
-    f="$(day_file_path "$lang" "$year" "$day")" || exit 1
+    two_digit_day="$(printf '%02d' $day)"
+    f="$(day_file_path "$lang" $year $day)" || exit 1
 
     if [ $reuse_tmpfile = 0 ] ; then
         # Download the puzzle page
@@ -296,28 +296,28 @@ if [ $init == 1 ] ; then
             mkdir -p "y${year}"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# $puzzle_name" \
-               -DYEAR="$year" -DDAY="$day" \
+               -DYEAR=$year -DDAY=$day \
                template.janet > "$f"
             ;;
         lisp)
             mkdir -p "y${year}"
             exit_if_exists "$f"
             m4 -DPUZZLENAME=";;; ================ $puzzle_name ================" \
-               -DYEAR="$year" -DDAY="$day" \
+               -DYEAR=$year -DDAY=$day \
                template.lisp > "$f"
             ;;
         python)
             mkdir -p "y${year}"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# ================ $puzzle_name ================" \
-               -DYEARNAME="$year" -DDAYNAME="$day" \
+               -DYEARNAME=$year -DDAYNAME=$day \
                template.py > "$f"
             ;;
         ruby)
             mkdir -p "y${year}"
             exit_if_exists "$f"
             m4 -DPUZZLENAME="# $puzzle_name" \
-               -DYEAR="$year" -DDAY="$day" -DDAYNAME="Day${two_digit_day}" \
+               -DYEAR=$year -DDAY=$day -DDAYNAME="Day${two_digit_day}" \
                template.rb \
                 | sed -e 's/ = _ignored_but_here_for_rubocop.*//' \
                       > "$f"
@@ -354,10 +354,10 @@ case $lang in
         if [ -n "$testing" ] ; then
             testing="-t"
         fi
-        $run_or_echo "$time" bin/aoc -y "$year" -d "$day" "$testing" "$part_num"
+        $run_or_echo $time bin/aoc -y $year -d $day $testing $part_num
     ;;
     elixir)
-        day=$(printf '%02d' "$day")
+        day=$(printf '%02d' $day)
         test=""
         if [ -n "$testing" ] ; then
             test="--test"
@@ -365,25 +365,25 @@ case $lang in
         if [ -n "$DEBUG" ] ; then
             debug="--debug"
         fi
-        $run_or_echo "$time" mix run -e "Common.AoC.run" -- "$debug" --year "$year" --day "$day" "$test" "$part_num"
+        $run_or_echo $time mix run -e "Common.AoC.run" -- $debug --year $year --day $day $test $part_num
     ;;
     janet)
-        cd y"$year" > /dev/null 2>&1 || ( echo "error: dir y$year missing" ; exit 1 )
-        day=$(printf '%02d' "$day")
+        cd y$year > /dev/null 2>&1 || ( echo "error: dir y$year missing" ; exit 1 )
+        day=$(printf '%02d' $day)
         if [ -n "$testing" ] ; then
             testing="-t"
         fi
-        $run_or_echo "$time" /usr/bin/env janet ./day"${day}".janet "$testing" "$part_num"
+        $run_or_echo $time /usr/bin/env janet ./day"${day}".janet $testing $part_num
         ;;
     lisp)
-        cd y"$year" > /dev/null 2>&1 || ( echo "error: dir y$year missing" ; exit 1 )
-        day=$(printf '%02d' "$day")
+        cd y$year > /dev/null 2>&1 || ( echo "error: dir y$year missing" ; exit 1 )
+        day=$(printf '%02d' $day)
         test=""
         part="part"
         if [ -n "$testing" ] ; then
             test="test-"
         fi
-        if [ "$year" = "2017" ] && ( [ "$day" = "10" ] || [ "$day" = "14" ] ) ; then
+        if [ $year = "2017" ] && ( [ $day = "10" ] || [ $day = "14" ] ) ; then
             part="day${day}-part"
         fi
         lisp_tmpfile="$(mktemp -t "$(basename "$0")")"
@@ -399,7 +399,7 @@ EOF
         if [ -n "$testing" ] ; then
             testing="-t"
         fi
-        $run_or_echo "$time" ./aoc.py -y "$year" -d "$day" "$testing" "$part_num"
+        $run_or_echo $time ./aoc.py -y $year -d $day $testing $part_num
         ;;
     ruby)
         if [ -n "$debug" ] ; then
@@ -408,6 +408,6 @@ EOF
         if [ -n "$testing" ] ;then
             testing="-t"
         fi
-        $run_or_echo "$time" ./aoc.rb -y "$year" -d "$day" "$testing" "$debug" "$part_num"
+        $run_or_echo $time ./aoc.rb -y $year -d $day $testing $debug $part_num
         ;;
 esac

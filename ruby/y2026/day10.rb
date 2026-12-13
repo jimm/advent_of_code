@@ -56,7 +56,7 @@ class Day10 < Day
       region,
       start_coords,
       goal_coords,
-      heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.max }
+      heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.max },
       neighbor_func: ->(ps, delta) { neighbors(region, ps, delta) },
       clear_func: ->(region, ps) { region.zip(ps).any? { |map, p| map.at(p.row, p.col) != '#' } }
     )
