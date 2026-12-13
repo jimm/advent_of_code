@@ -35,11 +35,16 @@ class Day10 < Day
       .length
   end
 
-  def region_heuristic(maps, as, bs)
+  def neighbors(region, ps, delta)
+    # Only move those that can move, those that can't stay put
+    region.zip(ps).map do |m, p|
+      neighbor = p + delta
+      ch = m.at(neighbor.row, neighbor.col)
+      ch != '#' ? neighbor : p
+    end
   end
 
   def min_region_moves_to_shelter(region)
-    # [1, 1] is starting robot loc for all maps
     start_coords = []
     goal_coords = []
     start_point = ROBOT_START
@@ -51,18 +56,9 @@ class Day10 < Day
       region,
       start_coords,
       goal_coords,
-      heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.max },
-      neighbor_func: lambda do |ps, delta|
-        # Only move those that can move, those that can't stay put
-        region.zip(ps).map do |m, p|
-          neighbor = p + delta
-          ch = m.at(neighbor.row, neighbor.col)
-          CLEAR_CELLS.include?(ch) ? neighbor : p
-        end
-      end,
-      clear_func: lambda do |region, ps|
-        region.zip(ps).any? { |map, p| CLEAR_CELLS.include?(map.at(p.row, p.col)) }
-      end
+      heuristic_func: ->(as, bs) { as.zip(bs).map { |a, b| a.manhattan_distance(b) }.max }
+      neighbor_func: ->(ps, delta) { neighbors(region, ps, delta) },
+      clear_func: ->(region, ps) { region.zip(ps).any? { |map, p| map.at(p.row, p.col) != '#' } }
     )
       .length
   end
