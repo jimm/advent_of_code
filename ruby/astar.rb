@@ -45,16 +45,19 @@ def astar_path(
 )
   close_set = Set.new
   came_from = {}
+  came_from_keys = Set.new # optimization instead of came_from.keys.include?
   gscore = { start => 0 }
   fscore = { start => heuristic_func.call(start, goal) }
   oheap = Heap.new { |a, b| fscore[a] < fscore[b] }
   oheap << start
+  items_in_heap = { start: true } # optimization instead of oheap.to_a.include?
 
   while oheap.size > 0
     current = oheap.pop
+    items_in_heap.delete(current)
     if current == goal
       data = []
-      while came_from.keys.include?(current)
+      while came_from_keys.include?(current)
         data << current
         current = came_from[current]
       end
@@ -71,12 +74,14 @@ def astar_path(
 
       next if close_set.include?(neighbor) && tentative_g_score >= gs
 
-      next unless tentative_g_score < gs || !oheap.to_a.include?(neighbor)
+      next unless tentative_g_score < gs || !items_in_heap[neighbor]
 
       came_from[neighbor] = current
+      came_from_keys.add(neighbor)
       gscore[neighbor] = tentative_g_score
       fscore[neighbor] = tentative_g_score + heuristic_func.call(neighbor, goal)
       oheap << neighbor
+      items_in_heap[neighbor] = true
     end
   end
   puts 'astar_path: no path found' if $DEBUG
