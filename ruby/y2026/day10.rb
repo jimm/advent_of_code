@@ -23,11 +23,14 @@ class Day10 < Day
 
   def do_part2(lines)
     regions = parse(lines)
-    regions.map do |region|
-      min_region_moves_to_shelter(region)
-        .tap { puts "region min moves = #{it}" if $DEBUG }
+    threads = regions.map do |region|
+      Thread.new do
+        min_region_moves_to_shelter(region)
+          .tap { puts "region min moves = #{it}" if $DEBUG }
+      end
     end
-      .reduce(&:*)
+    threads.join
+    threads.map(&:value).reduce(&:*)
   end
 
   def min_map_moves_to_shelter(map)
