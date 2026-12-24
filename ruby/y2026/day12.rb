@@ -2,8 +2,10 @@
 #
 # Unfathomable Workshop
 
+require_relative '../astar'
 require_relative '../day'
 require_relative '../map'
+require_relative '../point'
 
 # Assumes that all recursive and mundane maps are the same size. This is
 # confirmed for the test data and my puzzle data.
@@ -43,20 +45,75 @@ class Day12 < Day
       # Optimization
       @width = mundane_map.width
       @height = mundane_map.height
-      @expanded = {} # key = level, value = expansion at that level
+      @routes = find_route_lengths
+    end
+
+    # For each pair of entrances a and b, determine A* distance between them
+    # and store it twice in a dict: [a,b] and [b,a].
+    def find_route_lengths
+      half = (@width + 1) / 2 - 1
+      entrances = {
+        n: Point.new(0, half),
+        s: Point.new(@height - 1, half),
+        e: Point.new(half, @width - 1),
+        w: Point.new(half, 0)
+      }
+      if $DEBUG
+        # Proove that we've found all entrances.
+        %i[n s e w].each do |dir|
+          raise 'oops' unless @mundane.at(*entrances[dir].to_map_a) == '.'
+        end
+      end
+      routes = {}
+      %i[n s e w].combination(2) do |a, b|
+        len = astar_path(@mundane, entrances[a], entrances[b]).length
+        if len > 0
+          routes[[a, b]] = len
+          routes[[b, a]] = len
+        end
+      end
+      puts "#{@name} routes = #{routes}" if $DEBUG
+      routes
     end
   end
 
   def do_part1(lines)
     rooms, height, width = parse(lines)
-    expanded = Room.expand(rooms['T'].recursive, height, width, rooms)
-    puts expanded if $DEBUG
-    deployed = Room.deploy(expanded, height, width, rooms)
-    puts deployed if $DEBUG
+    # expanded = Room.expand(rooms['T'].recursive, height, width, rooms)
+    # deployed = Room.deploy(expanded, height, width, rooms)
+    deployed = Room.deploy(rooms['T'].recursive, height, width, rooms)
+    puts deployed
+
+    starts = find_starts(deployed)
+    goals = find_goals(deployed)
+    lens = []
+    starts.each do |s|
+      goals.each do |g|
+        lens << astar_path(deployed, s, g).length
+      end
+    end
+    lens.reject(&:zero?).min
   end
 
   def do_part2(lines)
     # TODO
+  end
+
+  def find_starts(map)
+    starts = []
+    map.rows.each_with_index do |row, i|
+      starts << Point.new(i, 0) if row[0] == '.'
+    end
+    starts
+  end
+
+  def find_goals(map)
+    goals = []
+    col = map.width - 1
+    map.rows.each_with_index do |row, i|
+      goals << Point.new(i, col) if row[col] == '.'
+    end
+    goals
   end
 
   # Returns a map of rooms: key == name, value = Room.

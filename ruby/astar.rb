@@ -85,6 +85,5 @@ def astar_path(
       items_in_heap.add(neighbor)
     end
   end
-  puts 'astar_path: no path found' if $DEBUG
   []
 end
